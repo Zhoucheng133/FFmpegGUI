@@ -1,4 +1,5 @@
-platform :osx, '10.15'
+macos_minimum = '12.0'
+platform :osx, macos_minimum
 
 # CocoaPods analytics sends network stats synchronously affecting flutter build latency.
 ENV['COCOAPODS_DISABLE_STATS'] = 'true'
@@ -39,5 +40,13 @@ end
 post_install do |installer|
   installer.pods_project.targets.each do |target|
     flutter_additional_macos_build_settings(target)
+
+    # Let older pods and their resource bundles inherit the project's minimum.
+    target.build_configurations.each do |config|
+      version = config.build_settings['MACOSX_DEPLOYMENT_TARGET']
+      if version && Gem::Version.new(version) < Gem::Version.new(macos_minimum)
+        config.build_settings.delete('MACOSX_DEPLOYMENT_TARGET')
+      end
+    end
   end
 end
