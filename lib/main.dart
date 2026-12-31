@@ -41,7 +41,7 @@ Future<void> main() async {
   runApp(MainApp(model));
 }
 
-class MainApp extends StatelessWidget {
+class MainApp extends StatefulWidget {
   final Workspace model;
   const MainApp(this.model, {super.key});
 
@@ -49,26 +49,97 @@ class MainApp extends StatelessWidget {
   static final dark = theme(Brightness.dark);
 
   @override
+  State<MainApp> createState() => _MainAppState();
+}
+
+class _MainAppState extends State<MainApp> {
+  final dialogs = _DialogObserver();
+  Workspace get model => widget.model;
+
+  @override
+  void dispose() {
+    dialogs.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: model,
     builder: (context, _) => MaterialApp(
       title: _appTitle,
       debugShowCheckedModeBanner: false,
-      theme: light,
-      darkTheme: dark,
+      theme: MainApp.light,
+      darkTheme: MainApp.dark,
+      navigatorObservers: [dialogs],
       locale: locales[model.language],
       supportedLocales: locales,
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       // Keep the title bar usable while a route or dialog covers the studio.
       builder: (context, child) => Column(
         children: [
-          const _TitleBar(),
+          ListenableBuilder(
+            listenable: dialogs,
+            child: const _TitleBar(),
+            builder: (context, child) => Stack(
+              children: [
+                child!,
+                if (dialogs.active.isNotEmpty)
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: ColoredBox(
+                        key: const ValueKey('title-bar-scrim'),
+                        color: dialogs.color,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
           Expanded(child: child!),
         ],
       ),
       home: Studio(model),
     ),
   );
+}
+
+// The caption sits outside the Navigator. Mirror its dialog barriers, including
+// their reverse transitions, without intercepting native window gestures.
+class _DialogObserver extends NavigatorObserver with ChangeNotifier {
+  final active = <RawDialogRoute<dynamic>>[];
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (route is! RawDialogRoute || route.barrierColor == null) return;
+    active.add(route);
+    route.animation!.addListener(notifyListeners);
+    route.completed.then((_) {
+      if (active.remove(route)) notifyListeners();
+    });
+    notifyListeners();
+  }
+
+  Color get color {
+    var result = Colors.transparent;
+    for (final route in active) {
+      final tint = route.barrierColor!;
+      final opacity = route.barrierCurve.transform(route.animation!.value);
+      result = Color.alphaBlend(
+        tint.withValues(alpha: tint.a * opacity),
+        result,
+      );
+    }
+    return result;
+  }
+
+  @override
+  void dispose() {
+    for (final route in active) {
+      route.animation?.removeListener(notifyListeners);
+    }
+    active.clear();
+    super.dispose();
+  }
 }
 
 class _TitleBar extends StatelessWidget {
@@ -78,6 +149,7 @@ class _TitleBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final title = Text(
       _appTitle,
+      key: const ValueKey('window-title'),
       style: label.copyWith(color: context.colors.onSurface),
     );
     return Material(
@@ -208,6 +280,12 @@ class _StudioState extends State<Studio> with WindowListener {
   Widget build(BuildContext context) {
     final t = context.t;
     final ready = model.capabilities != null;
+    final toolbarStyle = TextButton.styleFrom(
+      foregroundColor: context.colors.onSurface,
+      minimumSize: const Size(64, 42),
+      visualDensity: VisualDensity.standard,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+    );
     final running = model.running;
     final hasJobs = model.jobs.any((j) => j.state != JobState.done);
     return Scaffold(
@@ -233,9 +311,9 @@ class _StudioState extends State<Studio> with WindowListener {
                             excludeFromSemantics: true,
                           ),
                           gap,
-                          Text(
-                            t('媒体处理', 'Media tools', '媒體處理'),
-                            style: const TextStyle(
+                          const Text(
+                            _appTitle,
+                            style: TextStyle(
                               fontSize: 20,
                               fontWeight: FontWeight.w800,
                               letterSpacing: -.5,
@@ -286,19 +364,23 @@ class _StudioState extends State<Studio> with WindowListener {
                     ),
                   ),
                 ),
-                Padding(
-                  padding: const EdgeInsets.only(right: 24),
-                  child: TextButton.icon(
-                    onPressed: running ? null : preferences,
-                    icon: const Icon(Icons.settings_outlined, size: 19),
-                    style: ButtonStyle(
-                      foregroundColor: WidgetStatePropertyAll(
-                        context.colors.onSurface,
-                      ),
-                    ),
-                    label: Text(t('设置', 'Settings', '設定')),
-                  ),
+                TextButton.icon(
+                  onPressed: running ? null : preferences,
+                  icon: const Icon(Icons.settings_outlined, size: 19),
+                  style: toolbarStyle,
+                  label: Text(t('设置', 'Settings', '設定')),
                 ),
+                const SizedBox(width: 4),
+                TextButton.icon(
+                  onPressed: () => showDialog<void>(
+                    context: context,
+                    builder: (_) => const ProjectDialog(),
+                  ),
+                  icon: const Icon(Icons.info_outline_rounded, size: 19),
+                  style: toolbarStyle,
+                  label: Text(t('关于', 'About', '關於')),
+                ),
+                const SizedBox(width: 24),
               ],
             ),
           ),
@@ -363,6 +445,10 @@ class _StudioState extends State<Studio> with WindowListener {
                   ),
                   gap,
                   OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(40, 42),
+                      visualDensity: VisualDensity.standard,
+                    ),
                     onPressed: running ? null : pickOutput,
                     child: Text(t('更改目录', 'Change folder', '變更目錄')),
                   ),

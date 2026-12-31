@@ -15,6 +15,36 @@ Future<Workspace> workspace() async {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  testWidgets('custom about dialog and repository fallback', (tester) async {
+    await tester.pumpWidget(MainApp(await workspace()));
+    await tester.pumpAndSettle();
+    expect(find.text('FFmpeg GUI'), findsNWidgets(2));
+    for (final name in ['设置', '关于', '更改目录']) {
+      final button = find.ancestor(
+        of: find.text(name),
+        matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
+      );
+      expect(tester.getSize(button).height, greaterThanOrEqualTo(42));
+    }
+    await tester.tap(find.text('关于'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AboutDialog), findsNothing);
+    expect(find.text('v2.0.0'), findsOneWidget);
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/url_launcher'),
+      (call) async => false,
+    );
+    await tester.tap(find.text('在 GitHub 上查看'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<SelectableText>(find.byType(SelectableText)).data,
+      'https://github.com/Zhoucheng133/FFmpegGUI',
+    );
+    await tester.tap(find.byIcon(Icons.close_rounded).hitTestable().last);
+    await tester.pumpAndSettle();
+    expect(find.text('v2.0.0'), findsNothing);
+  });
+
   testWidgets(
     'Windows caption controls and title gestures',
     (tester) async {
@@ -52,7 +82,7 @@ void main() {
 
       calls.clear();
       maximized = false;
-      final title = find.text('FFmpeg GUI');
+      final title = find.byKey(const ValueKey('window-title'));
       await tester.drag(title, const Offset(60, 20));
       await tester.pumpAndSettle();
       await tester.tap(title);
@@ -62,7 +92,7 @@ void main() {
       expect(calls, containsAllInOrder(['startDragging', 'maximize']));
 
       calls.clear();
-      await tester.drag(find.text('媒体处理'), const Offset(32, 22));
+      await tester.drag(find.text('FFmpeg GUI').last, const Offset(32, 22));
       await tester.pumpAndSettle();
       expect(calls.where((s) => s == 'startDragging'), hasLength(1));
       await tester.tap(find.text('设置'));
@@ -85,7 +115,7 @@ void main() {
         ),
         findsNothing,
       );
-      final title = find.text('FFmpeg GUI');
+      final title = find.byKey(const ValueKey('window-title'));
       expect(
         tester.getCenter(title).dx,
         tester.getCenter(find.byType(Scaffold)).dx,
@@ -218,6 +248,42 @@ void main() {
       expect(alpha(), 0);
     }
   });
+
+  testWidgets(
+    'title bar tracks the modal barrier through opening and dismissal',
+    (tester) async {
+      await tester.pumpWidget(MainApp(await workspace()));
+      await tester.pumpAndSettle();
+      final scrim = find.byKey(const ValueKey('title-bar-scrim'));
+      final title = find.byKey(const ValueKey('window-title'));
+      void checkBarrier() {
+        final barrier = tester.widget<AnimatedModalBarrier>(
+          find.byType(AnimatedModalBarrier).last,
+        );
+        final tint = tester.widget<ColoredBox>(scrim).color;
+        expect(tint.a, greaterThan(0));
+        expect(tint.a, closeTo(barrier.color.value!.a, 1 / 255));
+        expect(tester.getRect(scrim).contains(tester.getCenter(title)), isTrue);
+        expect(title.hitTestable(), findsOneWidget);
+      }
+
+      for (final label in ['设置', '添加链接']) {
+        expect(scrim, findsNothing);
+        await tester.tap(find.text(label));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 60));
+        checkBarrier();
+        await tester.pumpAndSettle();
+        checkBarrier();
+        await tester.tap(find.text('取消'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 60));
+        checkBarrier();
+        await tester.pumpAndSettle();
+        expect(scrim, findsNothing);
+      }
+    },
+  );
 
   test('batch deduplication, presets and independent settings', () async {
     final w = await workspace();

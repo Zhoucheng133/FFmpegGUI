@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../media.dart';
 import '../capabilities.dart';
 import '../workspace.dart';
@@ -337,3 +338,122 @@ void showLog(BuildContext context, Workspace model, Job job) => showDialog(
     },
   ),
 );
+
+class ProjectDialog extends StatefulWidget {
+  const ProjectDialog({super.key});
+
+  @override
+  State<ProjectDialog> createState() => _ProjectDialogState();
+}
+
+class _ProjectDialogState extends State<ProjectDialog> {
+  static const repository = 'https://github.com/Zhoucheng133/FFmpegGUI';
+  bool failed = false;
+
+  Future<void> openRepository() async {
+    try {
+      if (await launchUrl(
+        Uri.parse(repository),
+        mode: LaunchMode.externalApplication,
+      ))
+        return;
+    } catch (_) {
+      // Keep the address available when no browser can handle the link.
+    }
+    if (mounted) setState(() => failed = true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.t;
+    final colors = context.colors;
+    return Dialog(
+      backgroundColor: colors.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      clipBehavior: Clip.antiAlias,
+      child: SizedBox(
+        width: 390,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Stack(
+                alignment: Alignment.topCenter,
+                children: [
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.only(top: 30, bottom: 14),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [colors.primary.withAlpha(30), colors.surface],
+                      ),
+                    ),
+                    alignment: Alignment.center,
+                    child: Image.asset(
+                      'assets/icon.png',
+                      width: 84,
+                      height: 84,
+                    ),
+                  ),
+                  Positioned(
+                    top: 10,
+                    right: 10,
+                    child: IconButton(
+                      tooltip: MaterialLocalizations.of(
+                        context,
+                      ).closeButtonTooltip,
+                      onPressed: () => Navigator.pop(context),
+                      icon: const Icon(Icons.close_rounded),
+                    ),
+                  ),
+                ],
+              ),
+              Text(
+                'FFmpeg GUI',
+                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text('v2.0.0', style: label.copyWith(color: colors.primary)),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(26, 16, 26, 24),
+                child: Text(
+                  t(
+                    '基于 FFmpeg 的桌面音视频工具，支持批量转码、剪辑和音频提取。',
+                    'A desktop app for batch conversion, trimming and audio extraction with FFmpeg.',
+                    '基於 FFmpeg 的桌面影音工具，支援批次轉檔、剪輯和音訊擷取。',
+                  ),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(height: 1.6, color: colors.onSurfaceVariant),
+                ),
+              ),
+              FilledButton.icon(
+                onPressed: openRepository,
+                icon: const Icon(Icons.open_in_new_rounded, size: 17),
+                label: Text(
+                  t('在 GitHub 上查看', 'View on GitHub', '在 GitHub 上查看'),
+                ),
+              ),
+              if (failed) ...[
+                gap,
+                Text(
+                  t(
+                    '无法打开浏览器，请复制链接',
+                    'Copy the link to open it in your browser',
+                    '無法開啟瀏覽器，請複製連結',
+                  ),
+                  style: context.small,
+                ),
+                SelectableText(repository, style: context.small),
+              ],
+              const SizedBox(height: 26),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
