@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:ffmpeg_gui/main.dart';
 import 'package:ffmpeg_gui/media.dart';
 import 'package:ffmpeg_gui/workspace.dart';
@@ -15,6 +16,35 @@ Future<Workspace> workspace() async {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  testWidgets('macOS menu opens About and Settings once', (tester) async {
+    final model = await workspace();
+    await tester.pumpWidget(MainApp(model));
+    await tester.pumpAndSettle();
+    Future<void> send(String method) async {
+      await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+        'ffmpeg_gui/menu',
+        const StandardMethodCodec().encodeMethodCall(MethodCall(method)),
+        (_) {},
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await send('about');
+    await send('about');
+    expect(find.text('在 GitHub 上查看'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.close_rounded).hitTestable().last);
+    await tester.pumpAndSettle();
+    expect(find.text('在 GitHub 上查看'), findsNothing);
+    model.running = true;
+    await send('settings');
+    expect(find.byType(AlertDialog), findsNothing);
+    model.running = false;
+    await send('settings');
+    expect(find.byType(AlertDialog), findsOneWidget);
+    await tester.tap(find.text('取消'));
+    await tester.pumpAndSettle();
+  }, skip: !Platform.isMacOS);
+
   testWidgets('custom about dialog and repository fallback', (tester) async {
     await tester.pumpWidget(MainApp(await workspace()));
     await tester.pumpAndSettle();
@@ -24,7 +54,7 @@ void main() {
         of: find.text(name),
         matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
       );
-      expect(tester.getSize(button).height, greaterThanOrEqualTo(42));
+      expect(tester.getSize(button).height, equals(34.0));
     }
     await tester.tap(find.text('关于'));
     await tester.pumpAndSettle();

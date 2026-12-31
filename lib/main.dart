@@ -194,10 +194,26 @@ class _StudioState extends State<Studio> with WindowListener {
   void initState() {
     super.initState();
     windowManager.addListener(this);
+    if (Platform.isMacOS) _menu.setMethodCallHandler(_handleMenu);
+  }
+
+  static const _menu = MethodChannel('ffmpeg_gui/menu');
+
+  Future<void> _handleMenu(MethodCall call) async {
+    if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+    switch (call.method) {
+      case 'about':
+        about();
+      case 'settings':
+        if (!model.running) preferences();
+      default:
+        throw MissingPluginException(call.method);
+    }
   }
 
   @override
   void dispose() {
+    if (Platform.isMacOS) _menu.setMethodCallHandler(null);
     windowManager.removeListener(this);
     super.dispose();
   }
@@ -219,6 +235,9 @@ class _StudioState extends State<Studio> with WindowListener {
       await windowManager.destroy();
     }
   }
+
+  Future<void> about() =>
+      showDialog<void>(context: context, builder: (_) => const ProjectDialog());
 
   Future<void> preferences() =>
       showDialog(context: context, builder: (_) => PreferencesDialog(model));
@@ -372,10 +391,7 @@ class _StudioState extends State<Studio> with WindowListener {
                 ),
                 const SizedBox(width: 4),
                 TextButton.icon(
-                  onPressed: () => showDialog<void>(
-                    context: context,
-                    builder: (_) => const ProjectDialog(),
-                  ),
+                  onPressed: about,
                   icon: const Icon(Icons.info_outline_rounded, size: 19),
                   style: toolbarStyle,
                   label: Text(t('关于', 'About', '關於')),
