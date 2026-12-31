@@ -383,13 +383,6 @@ class _ProjectDialogState extends State<ProjectDialog> {
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.only(top: 30, bottom: 14),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [colors.primary.withAlpha(30), colors.surface],
-                      ),
-                    ),
                     alignment: Alignment.center,
                     child: Image.asset(
                       'assets/icon.png',

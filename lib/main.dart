@@ -282,7 +282,7 @@ class _StudioState extends State<Studio> with WindowListener {
     final ready = model.capabilities != null;
     final toolbarStyle = TextButton.styleFrom(
       foregroundColor: context.colors.onSurface,
-      minimumSize: const Size(64, 42),
+      minimumSize: const Size(64, 34),
       visualDensity: VisualDensity.standard,
       padding: const EdgeInsets.symmetric(horizontal: 12),
     );
@@ -446,7 +446,7 @@ class _StudioState extends State<Studio> with WindowListener {
                   gap,
                   OutlinedButton(
                     style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(40, 42),
+                      minimumSize: const Size(40, 34),
                       visualDensity: VisualDensity.standard,
                     ),
                     onPressed: running ? null : pickOutput,
