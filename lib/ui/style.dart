@@ -70,6 +70,9 @@ ThemeData theme(Brightness brightness) {
         primary: dark ? const Color(0xff66dfa0) : brandGreen,
         onPrimary: dark ? const Color(0xff00381e) : Colors.white,
         surface: dark ? const Color(0xff1c2320) : Colors.white,
+        surfaceContainerHigh: dark
+            ? const Color(0xff1c2320)
+            : Colors.white,
         onSurface: dark ? const Color(0xffeff6f1) : const Color(0xff192c23),
         onSurfaceVariant: dark
             ? const Color(0xffa7b6ae)
@@ -96,6 +99,12 @@ ThemeData theme(Brightness brightness) {
       color: colors.outlineVariant,
       space: 1,
       thickness: 1,
+    ),
+    listTileTheme: ListTileThemeData(
+      mouseCursor: WidgetStatePropertyAll(SystemMouseCursors.basic),
+    ),
+    switchTheme: SwitchThemeData(
+      mouseCursor: WidgetStatePropertyAll(SystemMouseCursors.basic),
     ),
     iconButtonTheme: IconButtonThemeData(
       style: IconButton.styleFrom(
