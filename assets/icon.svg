@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>FFmpeg GUI</title>
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#46d95e"/>
+      <stop offset=".49" stop-color="#08aa58"/>
+      <stop offset="1" stop-color="#006544"/>
+    </linearGradient>
+    <linearGradient id="wave" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#d0ff85"/>
+      <stop offset="1" stop-color="#99f769"/>
+    </linearGradient>
+    <linearGradient id="left" gradientUnits="userSpaceOnUse" x1="456" y1="375" x2="395" y2="497">
+      <stop stop-color="#a0d4b9"/>
+      <stop offset=".52" stop-color="#e7f6ec"/>
+      <stop offset="1" stop-color="#fff"/>
+    </linearGradient>
+    <linearGradient id="top" gradientUnits="userSpaceOnUse" x1="669" y1="372" x2="745" y2="493">
+      <stop stop-color="#fff"/>
+      <stop offset=".60" stop-color="#f1fbf4"/>
+      <stop offset="1" stop-color="#b6dfc9"/>
+    </linearGradient>
+    <linearGradient id="bottom" gradientUnits="userSpaceOnUse" x1="478" y1="689" x2="624" y2="638">
+      <stop stop-color="#addcc0"/>
+      <stop offset=".48" stop-color="#edf9f2"/>
+      <stop offset="1" stop-color="#fff"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#tile)" d="M300 0H724C830 0 889 11 946 68C1007 129 1024 182 1024 300V724C1024 842 1007 895 946 956C889 1013 830 1024 724 1024H300C194 1024 135 1013 78 956C17 895 0 842 0 724V300C0 182 17 129 78 68C135 11 194 0 300 0Z"/>
+  <g fill="url(#wave)">
+    <rect x="164" y="423" width="80" height="190" rx="40"/>
+    <rect x="268" y="350" width="80" height="334" rx="40"/>
+  </g>
+  <g id="play">
+    <path fill="url(#left)" d="M372 285H476V778L461 787C421 811 372 785 372 738Z"/>
+    <path fill="url(#top)" d="M372 285C372 239 419 212 461 236L828 451L717 519L387 342Q372 334 372 319Z"/>
+    <path fill="url(#bottom)" d="M476 647L828 451C873 478 873 546 828 573L476 778Z"/>
+  </g>
+</svg>
