@@ -2,7 +2,7 @@
 
 <img src="assets/icon.svg" width=100 />
 
-[English](document/en.md) · [MIT](LICENSE)
+[English](documents/en.md) · [MIT](LICENSE)
 
 基于 Flutter 的桌面音视频处理工具。调用本机 FFmpeg，不捆绑可执行文件，也不需要 FFprobe 或站点下载器。
 
