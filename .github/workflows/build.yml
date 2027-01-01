@@ -1,4 +1,4 @@
-name: Build desktop packages
+name: Build and publish release
 
 "on":
   workflow_dispatch:
@@ -58,3 +58,31 @@ jobs:
           path: ${{ matrix.package }}
           if-no-files-found: error
           compression-level: 0
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Publish version from pubspec.yaml
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(ruby -ryaml -e 'puts YAML.load_file("pubspec.yaml").fetch("version").to_s.split("+").first')
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Invalid version: $version"; exit 1; }
+          test -s documents/changelog.md
+          gh release create "v$version" \
+            --target "$GITHUB_SHA" \
+            --title "v$version" \
+            --notes-file documents/changelog.md \
+            dist/macOS_ARM64.zip dist/Windows_x64.zip
