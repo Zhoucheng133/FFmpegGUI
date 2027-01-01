@@ -4,6 +4,9 @@
 
 A Flutter desktop interface for a locally installed FFmpeg executable. No separate FFprobe or site-specific downloader is required.
 
+> [!NOTE]
+> This project was mainly built through **vibe coding**. If you find an issue, feel free to open an Issue or PR.
+
 ![Queue and output settings](../demo/en/2.png)
 
 ## Workflow

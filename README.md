@@ -6,6 +6,9 @@
 
 基于 Flutter 的桌面音视频处理工具。调用本机 FFmpeg，不捆绑可执行文件，也不需要 FFprobe 或站点下载器。
 
+> [!NOTE]
+> 本项目主要由 **Vibe Coding** 完成。如果你发现问题，欢迎提交 Issue 或 PR。
+
 ![任务队列和输出设置](demo/cn/2.png)
 
 ## 使用
