@@ -1,0 +1,60 @@
+name: Build desktop packages
+
+"on":
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build ${{ matrix.package }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-latest
+            package: macOS_ARM64.zip
+          - runner: windows-latest
+            package: Windows_x64.zip
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.41.6'
+
+      - name: Build and package macOS ARM64
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          export XCODE_XCCONFIG_FILE="$RUNNER_TEMP/arm64.xcconfig"
+          echo 'EXCLUDED_ARCHS = x86_64' > "$XCODE_XCCONFIG_FILE"
+          flutter build macos --release
+
+          app="build/macos/Build/Products/Release/FFmpeg GUI.app"
+          test "$(lipo -archs "$app/Contents/MacOS/FFmpeg GUI")" = arm64
+          ditto -c -k --sequesterRsrc --keepParent "$app" "${{ matrix.package }}"
+
+      - name: Build and package Windows x64
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          flutter build windows --release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          $app = 'build/windows/x64/runner/Release'
+          foreach ($file in 'ffmpeg_gui.exe', 'flutter_windows.dll', 'data/flutter_assets') {
+            if (!(Test-Path "$app/$file")) { throw "Missing $app/$file" }
+          }
+          Rename-Item -Path $app -NewName 'FFmpeg GUI'
+          Compress-Archive -Path 'build/windows/x64/runner/FFmpeg GUI' -DestinationPath '${{ matrix.package }}'
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.package }}
+          path: ${{ matrix.package }}
+          if-no-files-found: error
+          compression-level: 0
